@@ -50,7 +50,7 @@ export default {
         date: "",
       },
       postContent: "",
-      copyRightYear: 2026,
+      copyRightYear: 2027,
     };
   },
   mounted() {
