@@ -50,7 +50,7 @@ export default {
         date: "",
       },
       postContent: "",
-      copyRightYear: 2026,
+      copyRightYear: 2027,
     };
   },
   mounted() {
@@ -110,18 +110,22 @@ export default {
           let content = fileInfo[5];
           document.title = `${this.post.title} - Zhengyu Wang's Blog`;
 
-          const imgRegex = /!\[([^\]]+)\]\(([^)]+)\)/g;
-          if (!imgRegex.test(content)) {
-            return content;
-          }
-
-          content = content.replace(imgRegex, (whole, alt, src) => {
+          // md 是 raw-loader 读进来的纯文本，本地资源路径要手动换成打包后的地址
+          const resolveAsset = (src) => {
             const localPath = src.match(/blogImg\/(.+)/);
-            if (!localPath || !localPath[1]) {
-              return whole;
-            }
-            const imagePath = require(`@/assets/blog/blogImg/${localPath[1]}`);
-            return `![${alt}](${imagePath})`;
+            return localPath ? require(`@/assets/blog/blogImg/${localPath[1]}`) : null;
+          };
+
+          // Markdown 图片：![alt](./blogImg/xxx.png)
+          content = content.replace(/!\[([^\]]+)\]\(([^)]+)\)/g, (whole, alt, src) => {
+            const assetPath = resolveAsset(src);
+            return assetPath ? `![${alt}](${assetPath})` : whole;
+          });
+
+          // HTML 标签：<video src="./blogImg/xxx.mp4">、<img src="...">、<source src="..."> 等
+          content = content.replace(/(<(?:img|video|audio|source)\b[^>]*?\bsrc=")([^"]+)"/g, (whole, prefix, src) => {
+            const assetPath = resolveAsset(src);
+            return assetPath ? `${prefix}${assetPath}"` : whole;
           });
 
           return content;
@@ -387,7 +391,8 @@ export default {
 }
 
 /* 图片 */
-.post-content img {
+.post-content img,
+.post-content video {
   display: block;
   margin: var(--spacing-6) auto;
   max-width: 100%;
